@@ -1,0 +1,54 @@
+@{
+    ViewData["Title"] = "Welcome";
+}
+
+<div class="text-center py-5">
+    <div class="mb-4">
+        <i class="bi bi-chat-square-text-fill text-primary" style="font-size: 4rem;"></i>
+    </div>
+    <h1 class="display-5 fw-bold">Student Feedback Platform</h1>
+    <p class="lead text-muted mt-3 mb-5">
+        Share your honest, anonymous feedback to help improve your institution.
+    </p>
+    @if (!User.Identity!.IsAuthenticated)
+    {
+        <div class="d-flex justify-content-center gap-3">
+            <a asp-controller="Account" asp-action="Login" class="btn btn-primary btn-lg px-5">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Login
+            </a>
+            <a asp-controller="Account" asp-action="Register" class="btn btn-outline-primary btn-lg px-5">
+                <i class="bi bi-person-plus me-2"></i>Register
+            </a>
+        </div>
+    }
+    else
+    {
+        <a asp-controller="Feedback" asp-action="Index" class="btn btn-primary btn-lg px-5">
+            <i class="bi bi-pencil-square me-2"></i>View Surveys
+        </a>
+    }
+</div>
+
+<div class="row g-4 mt-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 text-center p-4">
+            <i class="bi bi-shield-lock text-primary mb-3" style="font-size:2rem;"></i>
+            <h5>100% Anonymous</h5>
+            <p class="text-muted">Your identity is never stored or linked to your feedback.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 text-center p-4">
+            <i class="bi bi-lightning-charge text-warning mb-3" style="font-size:2rem;"></i>
+            <h5>Real-Time Insights</h5>
+            <p class="text-muted">Admins get instant analytics with beautiful charts.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 text-center p-4">
+            <i class="bi bi-ui-checks text-success mb-3" style="font-size:2rem;"></i>
+            <h5>Easy & Simple</h5>
+            <p class="text-muted">Clean forms, quick to fill. Respects your time.</p>
+        </div>
+    </div>
+</div>

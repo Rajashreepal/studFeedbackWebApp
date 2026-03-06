@@ -1,0 +1,14 @@
+body {
+    background-color: #f8f9fa;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+.card { border-radius: 12px; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.survey-card:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0,0,0,0.12) !important; }
+.card-header { border-radius: 12px 12px 0 0 !important; padding: 1rem 1.25rem; }
+.btn { border-radius: 8px; font-weight: 500; }
+.form-control, .form-select { border-radius: 8px; border-color: #dee2e6; padding: 0.55rem 0.85rem; }
+.form-control:focus, .form-select:focus { border-color: #0d6efd; box-shadow: 0 0 0 0.2rem rgba(13,110,253,0.15); }
+.input-group-text { background-color: #f8f9fa; border-color: #dee2e6; color: #6c757d; }
+.rating-label { cursor: pointer; padding: 0.3rem 0.6rem; border-radius: 6px; border: 1px solid #dee2e6; }
+.badge { border-radius: 6px; font-weight: 500; }
+.alert { border-radius: 10px; }

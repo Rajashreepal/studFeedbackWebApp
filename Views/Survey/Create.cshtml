@@ -1,0 +1,177 @@
+@model CreateSurveyViewModel
+@{
+    ViewData["Title"] = "Create Survey";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex align-items-center mb-4">
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm me-3">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <h2 class="fw-bold mb-0">Create New Survey</h2>
+        </div>
+
+        <form asp-action="Create" method="post" id="surveyForm">
+            @Html.AntiForgeryToken()
+
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-primary text-white fw-semibold">
+                    <i class="bi bi-info-circle me-2"></i>Survey Details
+                </div>
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-semibold">Survey Title *</label>
+                        <input asp-for="Title" class="form-control form-control-lg" placeholder="e.g. End of Semester Feedback"/>
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-0">
+                        <label asp-for="Description" class="form-label fw-semibold">Description (Optional)</label>
+                        <textarea asp-for="Description" class="form-control" rows="2"
+                                  placeholder="Brief description of this survey..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div id="questionsContainer">
+                @for (int i = 0; i < Model.Questions.Count; i++)
+                {
+                    <div class="card shadow-sm border-0 mb-3 question-card" data-index="@i">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold text-primary">Question @(i + 1)</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger remove-question">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Question Text *</label>
+                                <input name="Questions[@i].Text" class="form-control"
+                                       placeholder="Enter your question..." required/>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Question Type</label>
+                                <select name="Questions[@i].Type" class="form-select question-type-select">
+                                    <option value="0">📝 Text Response</option>
+                                    <option value="1">⭐ Rating (1-5)</option>
+                                    <option value="2">🔘 Multiple Choice</option>
+                                </select>
+                            </div>
+                            <div class="options-container d-none">
+                                <label class="form-label fw-semibold">Options</label>
+                                <div class="options-list">
+                                    <div class="input-group mb-2">
+                                        <input type="text" name="Questions[@i].Options[0]" class="form-control" placeholder="Option 1"/>
+                                        <button type="button" class="btn btn-outline-secondary add-option">
+                                            <i class="bi bi-plus"></i>
+                                        </button>
+                                    </div>
+                                    <div class="input-group mb-2">
+                                        <input type="text" name="Questions[@i].Options[1]" class="form-control" placeholder="Option 2"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <button type="button" id="addQuestion" class="btn btn-outline-primary w-100 mb-4">
+                <i class="bi bi-plus-circle me-2"></i>Add Question
+            </button>
+
+            <div class="d-flex gap-3">
+                <button type="submit" class="btn btn-primary btn-lg px-5">
+                    <i class="bi bi-check-lg me-2"></i>Create Survey
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-lg px-4">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+let questionCount = @Model.Questions.Count;
+
+document.getElementById('addQuestion').addEventListener('click', function() {
+    const idx = questionCount++;
+    const container = document.getElementById('questionsContainer');
+    const card = document.createElement('div');
+    card.className = 'card shadow-sm border-0 mb-3 question-card';
+    card.dataset.index = idx;
+    card.innerHTML = `
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold text-primary">Question ${container.children.length + 1}</span>
+            <button type="button" class="btn btn-sm btn-outline-danger remove-question"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="card-body p-4">
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Question Text *</label>
+                <input name="Questions[${idx}].Text" class="form-control" placeholder="Enter your question..." required/>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Question Type</label>
+                <select name="Questions[${idx}].Type" class="form-select question-type-select">
+                    <option value="0">📝 Text Response</option>
+                    <option value="1">⭐ Rating (1-5)</option>
+                    <option value="2">🔘 Multiple Choice</option>
+                </select>
+            </div>
+            <div class="options-container d-none">
+                <label class="form-label fw-semibold">Options</label>
+                <div class="options-list">
+                    <div class="input-group mb-2">
+                        <input type="text" name="Questions[${idx}].Options[0]" class="form-control" placeholder="Option 1"/>
+                        <button type="button" class="btn btn-outline-secondary add-option"><i class="bi bi-plus"></i></button>
+                    </div>
+                    <div class="input-group mb-2">
+                        <input type="text" name="Questions[${idx}].Options[1]" class="form-control" placeholder="Option 2"/>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    container.appendChild(card);
+    bindEvents(card);
+    updateNumbers();
+});
+
+function bindEvents(card) {
+    const idx = card.dataset.index;
+    const select = card.querySelector('.question-type-select');
+    const optionsDiv = card.querySelector('.options-container');
+    const removeBtn = card.querySelector('.remove-question');
+    const addOptBtn = card.querySelector('.add-option');
+
+    select.addEventListener('change', function() {
+        optionsDiv.classList.toggle('d-none', this.value !== '2');
+    });
+
+    removeBtn.addEventListener('click', function() {
+        card.remove();
+        updateNumbers();
+    });
+
+    if (addOptBtn) {
+        addOptBtn.addEventListener('click', function() {
+            const list = card.querySelector('.options-list');
+            const count = list.children.length;
+            const div = document.createElement('div');
+            div.className = 'input-group mb-2';
+            div.innerHTML = `<input type="text" name="Questions[${idx}].Options[${count}]" class="form-control" placeholder="Option ${count + 1}"/><button type="button" class="btn btn-outline-danger remove-option"><i class="bi bi-dash"></i></button>`;
+            div.querySelector('.remove-option').addEventListener('click', () => div.remove());
+            list.appendChild(div);
+        });
+    }
+}
+
+function updateNumbers() {
+    document.querySelectorAll('.question-card').forEach((card, i) => {
+        card.querySelector('.card-header span').textContent = `Question ${i + 1}`;
+    });
+}
+
+// Bind existing
+document.querySelectorAll('.question-card').forEach(bindEvents);
+</script>
+}

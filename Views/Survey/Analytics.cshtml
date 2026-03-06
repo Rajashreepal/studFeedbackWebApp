@@ -1,0 +1,160 @@
+@model SurveyAnalyticsViewModel
+@{
+    ViewData["Title"] = "Analytics - " + Model.Survey.Title;
+}
+
+<div class="d-flex align-items-center mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm me-3">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+    <div>
+        <h2 class="fw-bold mb-0">@Model.Survey.Title</h2>
+        <p class="text-muted mb-0 small">Survey Analytics</p>
+    </div>
+</div>
+
+<!-- Stats Row -->
+<div class="row g-3 mb-5">
+    <div class="col-md-3">
+        <div class="card border-0 bg-primary text-white shadow-sm">
+            <div class="card-body text-center py-4">
+                <h2 class="fw-bold">@Model.TotalResponses</h2>
+                <p class="mb-0 opacity-75">Total Responses</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 bg-success text-white shadow-sm">
+            <div class="card-body text-center py-4">
+                <h2 class="fw-bold">@Model.QuestionAnalytics.Count</h2>
+                <p class="mb-0 opacity-75">Questions</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 bg-info text-white shadow-sm">
+            <div class="card-body text-center py-4">
+                <h2 class="fw-bold">@Model.Survey.CreatedAt.ToString("MMM dd")</h2>
+                <p class="mb-0 opacity-75">Created</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 @(Model.Survey.IsActive ? "bg-warning" : "bg-secondary") text-white shadow-sm">
+            <div class="card-body text-center py-4">
+                <h2 class="fw-bold"><i class="bi bi-@(Model.Survey.IsActive ? "play-fill" : "stop-fill")"></i></h2>
+                <p class="mb-0 opacity-75">@(Model.Survey.IsActive ? "Active" : "Inactive")</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!Model.QuestionAnalytics.Any() || Model.TotalResponses == 0)
+{
+    <div class="text-center py-5 bg-light rounded">
+        <i class="bi bi-bar-chart text-muted" style="font-size:3rem;"></i>
+        <h5 class="mt-3 text-muted">No responses yet</h5>
+        <p class="text-muted">Analytics will appear here once students submit feedback.</p>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @for (int i = 0; i < Model.QuestionAnalytics.Count; i++)
+        {
+            var qa = Model.QuestionAnalytics[i];
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-transparent fw-semibold">
+                        <span class="badge bg-primary me-2">Q@(i + 1)</span>
+                        @qa.Question.Text
+                    </div>
+                    <div class="card-body p-4">
+                        @if (qa.Question.Type == QuestionType.Rating)
+                        {
+                            <div class="text-center mb-3">
+                                <span class="display-4 fw-bold text-warning">@qa.AverageRating?.ToString("F1")</span>
+                                <span class="text-muted"> / 5</span>
+                            </div>
+                            <canvas id="chart_@i" height="150"></canvas>
+                        }
+                        else if (qa.Question.Type == QuestionType.MultipleChoice)
+                        {
+                            <canvas id="chart_@i" height="200"></canvas>
+                        }
+                        else
+                        {
+                            if (qa.TextAnswers.Any())
+                            {
+                                <div style="max-height:250px;overflow-y:auto;">
+                                    @foreach (var ans in qa.TextAnswers)
+                                    {
+                                        <div class="p-2 mb-2 bg-light rounded small">
+                                            <i class="bi bi-chat-quote text-muted me-1"></i>@ans
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="text-muted">No text responses yet.</p>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+<script>
+const analyticsData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.QuestionAnalytics.Select((qa, i) => new {
+    index = i,
+    type = qa.Question.Type.ToString(),
+    averageRating = qa.AverageRating,
+    optionCounts = qa.OptionCounts,
+    totalResponses = Model.TotalResponses
+})));
+
+analyticsData.forEach(qa => {
+    const canvas = document.getElementById(`chart_${qa.index}`);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    if (qa.type === 'Rating') {
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['1 Star','2 Stars','3 Stars','4 Stars','5 Stars'],
+                datasets: [{
+                    label: 'Responses',
+                    data: [0,0,0,0,0], // simplified display
+                    backgroundColor: ['#dc3545','#fd7e14','#ffc107','#20c997','#198754']
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+    } else if (qa.type === 'MultipleChoice') {
+        const labels = Object.keys(qa.optionCounts);
+        const data = Object.values(qa.optionCounts);
+        const colors = ['#0d6efd','#6610f2','#20c997','#fd7e14','#dc3545','#ffc107'];
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels,
+                datasets: [{ data, backgroundColor: colors.slice(0, labels.length) }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+});
+</script>
+}

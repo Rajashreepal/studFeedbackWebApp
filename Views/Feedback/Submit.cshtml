@@ -1,0 +1,90 @@
+@model SubmitFeedbackViewModel
+@{
+    ViewData["Title"] = "Submit Feedback";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="d-flex align-items-center mb-4">
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm me-3">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <div>
+                <h2 class="fw-bold mb-1">@Model.SurveyTitle</h2>
+                @if (!string.IsNullOrEmpty(Model.SurveyDescription))
+                {
+                    <p class="text-muted mb-0">@Model.SurveyDescription</p>
+                }
+            </div>
+        </div>
+
+        <div class="alert alert-info border-0 small mb-4">
+            <i class="bi bi-shield-check me-2"></i>
+            <strong>Your identity is protected.</strong> This feedback is completely anonymous.
+        </div>
+
+        <form asp-action="Submit" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="SurveyId"/>
+            <input type="hidden" asp-for="SurveyTitle"/>
+
+            @for (int i = 0; i < Model.Answers.Count; i++)
+            {
+                var ans = Model.Answers[i];
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <input type="hidden" name="Answers[@i].QuestionId" value="@ans.QuestionId"/>
+                        <input type="hidden" name="Answers[@i].QuestionType" value="@((int)ans.QuestionType)"/>
+
+                        <p class="fw-semibold mb-3">
+                            <span class="badge bg-primary me-2">@(i + 1)</span>@ans.QuestionText
+                        </p>
+
+                        @if (ans.QuestionType == QuestionType.Text)
+                        {
+                            <textarea name="Answers[@i].TextAnswer" class="form-control"
+                                      rows="3" placeholder="Type your response here..."></textarea>
+                        }
+                        else if (ans.QuestionType == QuestionType.Rating)
+                        {
+                            <div class="d-flex gap-2 flex-wrap">
+                                @for (int r = 1; r <= 5; r++)
+                                {
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio"
+                                               name="Answers[@i].RatingAnswer" value="@r" id="rating_@(i)_@r"/>
+                                        <label class="form-check-label rating-label" for="rating_@(i)_@r">
+                                            @for (int s = 0; s < r; s++) { <i class="bi bi-star-fill text-warning"></i> }
+                                            <span class="ms-1">@r</span>
+                                        </label>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else if (ans.QuestionType == QuestionType.MultipleChoice)
+                        {
+                            @foreach (var opt in ans.Options)
+                            {
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="radio"
+                                           name="Answers[@i].SelectedOptionId"
+                                           value="@opt.Id" id="opt_@opt.Id"/>
+                                    <label class="form-check-label" for="opt_@opt.Id">
+                                        @opt.Text
+                                    </label>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="d-flex gap-3">
+                <button type="submit" class="btn btn-primary btn-lg px-5">
+                    <i class="bi bi-send me-2"></i>Submit Anonymously
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-lg px-4">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
